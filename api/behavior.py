@@ -1,8 +1,7 @@
-import os, json, urllib.request, urllib.error
+import os, json
 from http.server import BaseHTTPRequestHandler
 
-GROQ_URL   = 'https://api.groq.com/openai/v1/chat/completions'
-GROQ_MODEL = 'llama-3.3-70b-versatile'
+GROQ_MODEL = 'openai/gpt-oss-120b'
 
 class handler(BaseHTTPRequestHandler):
 
@@ -54,42 +53,26 @@ Keep the tone warm, reassuring when appropriate, and honest when concerns exist.
             self._respond(500, {'error': 'GROQ_API_KEY not configured'})
             return
 
-        payload = json.dumps({
-            'model': GROQ_MODEL,
-            'messages': [{'role': 'user', 'content': prompt}],
-            'temperature': 0.7,
-            'max_tokens': 400
-        }).encode()
-
-        req = urllib.request.Request(
-            GROQ_URL,
-            data=payload,
-            headers={
-                'Authorization': f'Bearer {groq_key}',
-                'Content-Type': 'application/json'
-            }
-        )
-
         try:
-            with urllib.request.urlopen(req, timeout=20) as r:
-                result = json.loads(r.read())
-                text   = result['choices'][0]['message']['content'].strip()
+            from langchain_groq import ChatGroq
+            from langchain_core.messages import HumanMessage
+            llm    = ChatGroq(model=GROQ_MODEL, api_key=groq_key, temperature=0.7, max_tokens=400)
+            result = llm.invoke([HumanMessage(content=prompt)])
+            text   = result.content.strip()
 
-                score  = 72
-                status = 'Content'
-                for line in text.splitlines():
-                    if line.startswith('SCORE:'):
-                        try: score = int(line.replace('SCORE:', '').strip())
-                        except: pass
-                    if line.startswith('STATUS:'):
-                        status = line.replace('STATUS:', '').strip()
+            score  = 72
+            status = 'Content'
+            for line in text.splitlines():
+                if line.startswith('SCORE:'):
+                    try: score = int(line.replace('SCORE:', '').strip())
+                    except: pass
+                if line.startswith('STATUS:'):
+                    status = line.replace('STATUS:', '').strip()
 
-                lines = [l for l in text.splitlines() if not l.startswith('SCORE:') and not l.startswith('STATUS:') and l.strip()]
-                report = '\n'.join(lines).strip()
+            lines = [l for l in text.splitlines() if not l.startswith('SCORE:') and not l.startswith('STATUS:') and l.strip()]
+            report = '\n'.join(lines).strip()
 
-                self._respond(200, {'score': score, 'status': status, 'report': report})
-        except urllib.error.HTTPError as e:
-            self._respond(500, {'error': f'Groq error: {e.code}'})
+            self._respond(200, {'score': score, 'status': status, 'report': report})
         except Exception as e:
             self._respond(500, {'error': str(e)})
 

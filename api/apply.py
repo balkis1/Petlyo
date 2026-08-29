@@ -1,13 +1,10 @@
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'db'))
 
 import json
-from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler
-import httpx
 
-SUPABASE_URL = os.getenv('SUPABASE_URL', '')
-SUPABASE_KEY = os.getenv('SUPABASE_ANON_KEY', '')
+from db import insert_application, upsert_sitter
 
 
 class handler(BaseHTTPRequestHandler):
@@ -33,21 +30,11 @@ class handler(BaseHTTPRequestHandler):
             'bio':          body.get('bio', ''),
             'email':        body.get('email', ''),
             'phone':        body.get('phone', ''),
-            'submitted_at': datetime.now(timezone.utc).isoformat(),
         }
 
         try:
-            r = httpx.post(
-                f'{SUPABASE_URL}/rest/v1/sitter_applications',
-                headers={
-                    'apikey':        SUPABASE_KEY,
-                    'Authorization': f'Bearer {SUPABASE_KEY}',
-                    'Content-Type':  'application/json',
-                    'Prefer':        'return=minimal',
-                },
-                json=row,
-                timeout=10,
-            )
+            insert_application(row)
+            upsert_sitter(row)
             self._respond(200, {'status': 'received'})
         except Exception as e:
             self._respond(500, {'error': str(e)})

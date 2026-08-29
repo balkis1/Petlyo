@@ -1,12 +1,12 @@
-import json
-from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler
-import httpx
-import os
+import sys, os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'db'))
 
-SUPABASE_URL = os.getenv('SUPABASE_URL', '')
-SUPABASE_KEY = os.getenv('SUPABASE_ANON_KEY', '')
-BASE_COUNT   = 47
+import json
+from http.server import BaseHTTPRequestHandler
+
+from db import waitlist_email_exists, insert_waitlist_email, count_waitlist
+
+BASE_COUNT = 47
 
 
 class handler(BaseHTTPRequestHandler):
@@ -17,20 +17,8 @@ class handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if not SUPABASE_URL:
-            self._respond(200, {'total': BASE_COUNT})
-            return
         try:
-            r = httpx.get(
-                f'{SUPABASE_URL}/rest/v1/waitlist?select=id',
-                headers={
-                    'apikey': SUPABASE_KEY,
-                    'Authorization': f'Bearer {SUPABASE_KEY}',
-                },
-                timeout=5,
-            )
-            total = len(r.json()) + BASE_COUNT
-            self._respond(200, {'total': total})
+            self._respond(200, {'total': count_waitlist() + BASE_COUNT})
         except Exception:
             self._respond(200, {'total': BASE_COUNT})
 
@@ -43,47 +31,13 @@ class handler(BaseHTTPRequestHandler):
             self._respond(400, {'error': 'email required'})
             return
 
-        if not SUPABASE_URL:
-            self._respond(200, {'status': 'received', 'total': BASE_COUNT})
-            return
-
         try:
-            # Check for duplicate
-            check = httpx.get(
-                f'{SUPABASE_URL}/rest/v1/waitlist?email=eq.{email}&select=id',
-                headers={
-                    'apikey': SUPABASE_KEY,
-                    'Authorization': f'Bearer {SUPABASE_KEY}',
-                },
-                timeout=5,
-            )
-            if check.json():
-                count_r = httpx.get(
-                    f'{SUPABASE_URL}/rest/v1/waitlist?select=id',
-                    headers={'apikey': SUPABASE_KEY, 'Authorization': f'Bearer {SUPABASE_KEY}'},
-                    timeout=5,
-                )
-                self._respond(200, {'status': 'already_on_list', 'total': len(count_r.json()) + BASE_COUNT})
+            if waitlist_email_exists(email):
+                self._respond(200, {'status': 'already_on_list', 'total': count_waitlist() + BASE_COUNT})
                 return
 
-            httpx.post(
-                f'{SUPABASE_URL}/rest/v1/waitlist',
-                headers={
-                    'apikey':        SUPABASE_KEY,
-                    'Authorization': f'Bearer {SUPABASE_KEY}',
-                    'Content-Type':  'application/json',
-                    'Prefer':        'return=minimal',
-                },
-                json={'email': email, 'joined_at': datetime.now(timezone.utc).isoformat()},
-                timeout=5,
-            )
-
-            count_r = httpx.get(
-                f'{SUPABASE_URL}/rest/v1/waitlist?select=id',
-                headers={'apikey': SUPABASE_KEY, 'Authorization': f'Bearer {SUPABASE_KEY}'},
-                timeout=5,
-            )
-            self._respond(200, {'status': 'added', 'total': len(count_r.json()) + BASE_COUNT})
+            insert_waitlist_email(email)
+            self._respond(200, {'status': 'added', 'total': count_waitlist() + BASE_COUNT})
         except Exception as exc:
             self._respond(500, {'error': str(exc)})
 

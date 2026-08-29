@@ -1978,6 +1978,39 @@ a { color: var(--green); text-decoration: none; }
 .modal p    { color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 28px; }
 .modal-actions { display: flex; gap: 10px; justify-content: center; }
 
+/* ── Booking request modal ─────────────────────────────────────────────── */
+.modal-booking-inner {
+  max-width: 480px;
+  text-align: left;
+}
+.modal-booking-inner h3,
+.modal-booking-inner .modal-actions { justify-content: flex-start; text-align: left; }
+.modal-booking-inner .modal-actions { justify-content: flex-end; margin-top: 20px; }
+
+/* ── Booking chat modal ────────────────────────────────────────────────── */
+.modal-chat-inner {
+  max-width: 420px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  text-align: left;
+}
+.modal-chat-inner .chat-messages { flex: 1 1 0; }
+
+/* ── Status pills ──────────────────────────────────────────────────────── */
+.status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  margin-left: 8px;
+}
+.status-pending  { background: #FEF3C7; color: #92400E; }
+.status-accepted { background: var(--green-light); color: var(--green-dark); }
+.status-declined { background: #FEE2E2; color: #991B1B; }
+
 /* ─── Sitter match badge ─────────────────────────────────────────────────────── */
 .sitter-match-badge {
   display: inline-flex;
@@ -2155,6 +2188,16 @@ a { color: var(--green); text-decoration: none; }
   letter-spacing: -0.01em;
 }
 .chat-subtitle {
+  font-size: 11px;
+  opacity: 0.8;
+  margin-top: 1px;
+}
+.booking-chat-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.booking-chat-subtitle {
   font-size: 11px;
   opacity: 0.8;
   margin-top: 1px;

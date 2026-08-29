@@ -129,6 +129,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span data-i18n="nav.sitters">For Sitters</span>
         </button>
+        <button class="nav-link" data-action="sitters">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Browse Sitters</span>
+        </button>
         <div class="lang-switcher" id="lang-switcher">
           <button class="lang-btn active" data-lang="en">EN</button>
           <span class="lang-divider">|</span>
@@ -141,6 +145,9 @@
           <div class="nav-dropdown" id="nav-dropdown">
             <div class="nav-dropdown-name" id="nav-dropdown-name"></div>
             <div class="nav-dropdown-role" id="nav-dropdown-role"></div>
+            <hr class="nav-dropdown-divider">
+            <button class="nav-dropdown-item" id="nav-link-sitter-dashboard" style="display:none">🐾 Sitter Dashboard</button>
+            <button class="nav-dropdown-item" id="nav-link-my-bookings" style="display:none">📅 My Bookings</button>
             <hr class="nav-dropdown-divider">
             <button class="nav-dropdown-item" id="btn-logout">Sign out</button>
           </div>
@@ -460,7 +467,7 @@
 <!-- PAGE: ONBOARDING                                                           -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <div id="page-onboarding" class="page" style="position:relative;">
-  <img src="Logo.png" class="onboarding-bg-brand" alt="">
+  <img src="assets/Logo.png" class="onboarding-bg-brand" alt="">
 
   <header class="onboarding-header">
     <div class="onboarding-header-inner">
@@ -1167,6 +1174,149 @@
 
 
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- PAGE: SITTER DIRECTORY (real sitters)                                       -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="page-sitters" class="page">
+  <header class="inner-header">
+    <div class="inner-header-inner">
+      <button class="btn-back" data-action="home">← Back</button>
+      <span class="inner-header-logo">🐾 Petlyo</span>
+      <div style="width:80px"></div>
+    </div>
+  </header>
+  <div class="portal-page">
+    <div class="portal-hero">
+      <div class="portal-icon">🔎</div>
+      <h1 class="page-title">Browse Sitters</h1>
+      <p class="page-subtitle">Real, registered sitters ready to care for your pet.</p>
+    </div>
+    <div id="sitters-grid"></div>
+    <p id="sitters-empty" style="display:none;text-align:center;opacity:.6;margin-top:24px">
+      No sitters have joined yet.
+      <button class="btn btn-outline" data-action="sitter-portal" style="margin-top:12px">Apply as a sitter</button>
+    </p>
+  </div>
+</div><!-- /page-sitters -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- PAGE: REAL SITTER PROFILE                                                   -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="page-sitter-profile" class="page">
+
+  <header class="sitter-detail-header">
+    <div class="sitter-detail-header-inner">
+      <button class="btn-back" data-action="sitters">← Back to sitters</button>
+      <button class="nav-logo" style="font-size:18px;margin-left:auto;background:none;border:none;cursor:pointer" data-action="home">🐾 Petlyo</button>
+    </div>
+  </header>
+
+  <div class="detail-body">
+
+    <div class="sitter-hero">
+      <div class="sitter-hero-top">
+        <div class="sitter-avatar-lg" id="rsp-avatar">SL</div>
+        <div class="sitter-hero-info">
+          <h2 id="rsp-name">Sitter Name</h2>
+          <div class="sitter-hero-meta">
+            <span>📍 <span id="rsp-location"></span></span>
+            <span>💶 <span id="rsp-rate"></span></span>
+          </div>
+          <div id="rsp-specialties" class="specialty-tags"></div>
+        </div>
+      </div>
+      <p class="sitter-bio" id="rsp-bio"></p>
+    </div>
+
+    <div class="detail-card">
+      <div class="detail-card-title">🏡 Home &amp; Experience</div>
+      <div class="fact-grid">
+        <div class="fact-item">
+          <div class="fact-label">Home type</div>
+          <div class="fact-value" id="rsp-home-type">—</div>
+        </div>
+        <div class="fact-item">
+          <div class="fact-label">Years experience</div>
+          <div class="fact-value" id="rsp-experience">—</div>
+        </div>
+        <div class="fact-item">
+          <div class="fact-label">Home all day</div>
+          <div class="fact-value" id="rsp-presence">—</div>
+        </div>
+        <div class="fact-item">
+          <div class="fact-label">Availability</div>
+          <div class="fact-value" id="rsp-availability">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-card">
+      <h3>Ready to book with this sitter?</h3>
+      <p>Send a stay request with your pet's details and they'll accept or decline from their dashboard.</p>
+      <button class="btn btn-primary btn-lg" id="btn-rsp-request-stay">Request a stay →</button>
+    </div>
+
+  </div><!-- /detail-body -->
+
+</div><!-- /page-sitter-profile -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- PAGE: SITTER DASHBOARD                                                      -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="page-sitter-dashboard" class="page">
+  <header class="inner-header">
+    <div class="inner-header-inner">
+      <button class="btn-back" data-action="home">← Back</button>
+      <span class="inner-header-logo">🐾 Petlyo</span>
+      <div style="width:80px"></div>
+    </div>
+  </header>
+  <div class="portal-page">
+    <div class="portal-hero">
+      <div class="portal-icon">🐾</div>
+      <h1 class="page-title">Sitter Dashboard</h1>
+      <p class="page-subtitle">Manage your stay requests and the pets you're caring for.</p>
+    </div>
+
+    <h2 class="detail-card-title" style="margin:32px 0 12px">Requests</h2>
+    <div id="dash-requests"></div>
+    <p id="dash-requests-empty" style="opacity:.6;display:none">No pending requests right now.</p>
+
+    <h2 class="detail-card-title" style="margin:32px 0 12px">Your Bookings</h2>
+    <div id="dash-bookings"></div>
+    <p id="dash-bookings-empty" style="opacity:.6;display:none">No accepted bookings yet.</p>
+  </div>
+</div><!-- /page-sitter-dashboard -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- PAGE: MY BOOKINGS (owner)                                                   -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="page-my-bookings" class="page">
+  <header class="inner-header">
+    <div class="inner-header-inner">
+      <button class="btn-back" data-action="home">← Back</button>
+      <span class="inner-header-logo">🐾 Petlyo</span>
+      <div style="width:80px"></div>
+    </div>
+  </header>
+  <div class="portal-page">
+    <div class="portal-hero">
+      <div class="portal-icon">📅</div>
+      <h1 class="page-title">My Bookings</h1>
+      <p class="page-subtitle">Your stay requests and their status.</p>
+    </div>
+    <div id="my-bookings-list"></div>
+    <p id="my-bookings-empty" style="text-align:center;opacity:.6;display:none">
+      No requests yet.
+      <button class="btn btn-outline" data-action="sitters" style="margin-top:12px">Browse sitters</button>
+    </p>
+  </div>
+</div><!-- /page-my-bookings -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
 <!-- MODAL: PET PASSPORT                                                         -->
 <!-- ══════════════════════════════════════════════════════════════════════════ -->
 <div id="modal-passport" class="modal-overlay" style="display:none">
@@ -1288,6 +1438,68 @@
     <p id="modal-body">Your stay request has been sent. <strong id="modal-sitter-name">Your sitter</strong> will respond within 24 hours to confirm availability for your dates.</p>
     <div class="modal-actions">
       <button class="btn btn-primary" id="modal-close-btn">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL: BOOKING REQUEST (real sitters)                                       -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-booking" role="dialog" aria-modal="true">
+  <div class="modal modal-booking-inner">
+    <h3 style="margin-bottom:4px">Request a stay</h3>
+    <p style="margin-bottom:16px;opacity:.7" id="mb-sitter-name"></p>
+    <div class="sym-row">
+      <div class="sym-field">
+        <label class="sym-label">Pet name</label>
+        <input class="sym-input" id="mb-pet-name" type="text" placeholder="Rex" required>
+      </div>
+      <div class="sym-field">
+        <label class="sym-label">Species</label>
+        <input class="sym-input" id="mb-pet-species" type="text" placeholder="Dog">
+      </div>
+    </div>
+    <div class="sym-row">
+      <div class="sym-field">
+        <label class="sym-label">Start date</label>
+        <input class="sym-input" id="mb-start-date" type="date">
+      </div>
+      <div class="sym-field">
+        <label class="sym-label">End date</label>
+        <input class="sym-input" id="mb-end-date" type="date">
+      </div>
+    </div>
+    <div class="sym-field sym-field-full">
+      <label class="sym-label">Note for the sitter</label>
+      <textarea class="sym-input sym-textarea" id="mb-note" rows="3" placeholder="Anything they should know…"></textarea>
+    </div>
+    <p id="mb-error" style="display:none;color:#c0392b;font-size:13px;margin-top:8px"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="mb-cancel">Cancel</button>
+      <button class="btn btn-primary" id="mb-submit">Send request →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODAL: BOOKING CHAT                                                         -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-chat" role="dialog" aria-modal="true">
+  <div class="modal modal-chat-inner">
+    <div class="chat-header">
+      <div class="chat-header-left">
+        <div class="chat-avatar-sm">💬</div>
+        <div>
+          <div class="booking-chat-title" id="chat-with-name">Chat</div>
+          <div class="booking-chat-subtitle">About this stay</div>
+        </div>
+      </div>
+      <button class="chat-close" id="booking-chat-close" aria-label="Close chat">✕</button>
+    </div>
+    <div class="chat-messages" id="booking-chat-messages"></div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="booking-chat-input" placeholder="Type a message…" autocomplete="off">
+      <button class="chat-send-btn" id="booking-chat-send">→</button>
     </div>
   </div>
 </div>
@@ -1497,14 +1709,14 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="js/data.js?v=2"></script>
 <script src="js/matching.js?v=2"></script>
 <script src="js/app.js?v=2"></script>
 <script src="js/features.js?v=6"></script>
 <script src="js/chat.js?v=3"></script>
 <script src="js/i18n.js?v=2"></script>
-<script src="js/auth.js?v=2"></script>
+<script type="module" src="js/auth.js?v=3"></script>
+<script type="module" src="js/bookings.js?v=1"></script>
 <script>
 (function(){
   const phrases = [

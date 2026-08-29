@@ -1,17 +1,26 @@
 import asyncio
-import json
 import os
-from datetime import datetime
+import sys
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env.local'))
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from agent import run_agent, format_history
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'agent'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'db'))
+from graph import run_agent, format_history
+from db import (
+    insert_application, count_applications, list_applications,
+    waitlist_email_exists, insert_waitlist_email, count_waitlist,
+    upsert_sitter, list_sitters, get_sitter,
+    insert_pet, list_pets,
+    insert_booking, list_bookings_for_owner, list_bookings_for_sitter, update_booking_status,
+    insert_message, list_messages,
+)
 
-APPLICATIONS_FILE = os.path.join(os.path.dirname(__file__), 'applications.json')
-WAITLIST_FILE     = os.path.join(os.path.dirname(__file__), 'waitlist.json')
+BASE_WAITLIST_COUNT = 47
 
 app = FastAPI(title="Petlyo AI Backend")
 
@@ -45,6 +54,28 @@ class SitterApplication(BaseModel):
     email: str
     phone: str = ''
 
+class PetCreate(BaseModel):
+    owner_email: str
+    pet_name: str
+    species: str = ''
+    breed: str = ''
+    notes: str = ''
+
+class BookingCreate(BaseModel):
+    owner_email: str = ''
+    sitter_id: int | None = None
+    pet_id: int | None = None
+    start_date: str | None = None
+    end_date: str | None = None
+    note: str = ''
+    action: str = ''
+    booking_id: int | None = None
+
+class MessageCreate(BaseModel):
+    booking_id: int
+    sender_email: str
+    content: str
+
 
 @app.get("/health")
 def health():
@@ -53,50 +84,106 @@ def health():
 
 @app.post("/waitlist")
 def join_waitlist(entry: WaitlistEntry):
-    waitlist = []
-    if os.path.exists(WAITLIST_FILE):
-        with open(WAITLIST_FILE, 'r') as f:
-            waitlist = json.load(f)
-    emails = [w['email'] for w in waitlist]
-    if entry.email in emails:
-        return {"status": "already_on_list", "total": len(waitlist)}
-    waitlist.append({"email": entry.email, "joinedAt": datetime.now().isoformat()})
-    with open(WAITLIST_FILE, 'w') as f:
-        json.dump(waitlist, f, indent=2)
-    return {"status": "added", "total": len(waitlist)}
+    if waitlist_email_exists(entry.email):
+        return {"status": "already_on_list", "total": count_waitlist() + BASE_WAITLIST_COUNT}
+    insert_waitlist_email(entry.email)
+    return {"status": "added", "total": count_waitlist() + BASE_WAITLIST_COUNT}
 
 @app.get("/waitlist/count")
 def waitlist_count():
-    if not os.path.exists(WAITLIST_FILE):
-        return {"total": 47}
-    with open(WAITLIST_FILE, 'r') as f:
-        return {"total": len(json.load(f)) + 47}
+    return {"total": count_waitlist() + BASE_WAITLIST_COUNT}
 
 
 @app.post("/apply")
 def apply(app_data: SitterApplication):
-    entry = app_data.dict()
-    entry["submittedAt"] = datetime.now().isoformat()
-
-    applications = []
-    if os.path.exists(APPLICATIONS_FILE):
-        with open(APPLICATIONS_FILE, 'r') as f:
-            applications = json.load(f)
-
-    applications.append(entry)
-
-    with open(APPLICATIONS_FILE, 'w') as f:
-        json.dump(applications, f, indent=2, ensure_ascii=False)
-
-    return {"status": "received", "total": len(applications)}
+    row = {
+        'name':         app_data.name,
+        'city':         app_data.city,
+        'experience':   app_data.experience,
+        'home_type':    app_data.homeType,
+        'rate_per_day': app_data.ratePerDay,
+        'presence':     app_data.presence,
+        'availability': app_data.availability,
+        'specialties':  app_data.specialties,
+        'bio':          app_data.bio,
+        'email':        app_data.email,
+        'phone':        app_data.phone,
+    }
+    insert_application(row)
+    upsert_sitter(row)
+    return {"status": "received", "total": count_applications()}
 
 
 @app.get("/applications")
 def get_applications():
-    if not os.path.exists(APPLICATIONS_FILE):
-        return []
-    with open(APPLICATIONS_FILE, 'r') as f:
-        return json.load(f)
+    return list_applications()
+
+
+@app.get("/sitters")
+def get_sitters():
+    return list_sitters()
+
+
+@app.get("/pets")
+def get_pets(email: str):
+    return list_pets(email)
+
+
+@app.post("/pets")
+def create_pet(pet: PetCreate):
+    pet_id = insert_pet({
+        'owner_email': pet.owner_email,
+        'pet_name':    pet.pet_name,
+        'species':     pet.species,
+        'breed':       pet.breed,
+        'notes':       pet.notes,
+    })
+    return {"id": pet_id}
+
+
+@app.get("/bookings")
+def get_bookings(email: str, role: str = 'owner'):
+    if role == 'sitter':
+        return list_bookings_for_sitter(email)
+    return list_bookings_for_owner(email)
+
+
+@app.post("/bookings")
+def create_or_respond_booking(payload: BookingCreate):
+    if payload.action and payload.booking_id:
+        status = 'accepted' if payload.action == 'accept' else 'declined'
+        update_booking_status(payload.booking_id, status)
+        return {"status": status}
+
+    sitter = get_sitter(payload.sitter_id)
+    if not sitter:
+        raise HTTPException(status_code=404, detail="Sitter not found")
+
+    booking_id = insert_booking({
+        'owner_email':  payload.owner_email,
+        'sitter_id':    payload.sitter_id,
+        'sitter_email': sitter['email'],
+        'pet_id':       payload.pet_id,
+        'start_date':   payload.start_date,
+        'end_date':     payload.end_date,
+        'note':         payload.note,
+    })
+    return {"id": booking_id, "status": "pending"}
+
+
+@app.get("/messages")
+def get_messages(booking_id: int):
+    return list_messages(booking_id)
+
+
+@app.post("/messages")
+def create_message(msg: MessageCreate):
+    insert_message({
+        'booking_id':   msg.booking_id,
+        'sender_email': msg.sender_email,
+        'content':      msg.content,
+    })
+    return {"status": "sent"}
 
 
 class BehaviorRequest(BaseModel):
@@ -114,7 +201,6 @@ class CareGuideRequest(BaseModel):
 
 @app.post("/careguide")
 def care_guide(req: CareGuideRequest):
-    import urllib.request, urllib.error
     groq_key = os.getenv('GROQ_API_KEY', '').strip()
     if not groq_key:
         raise HTTPException(status_code=500, detail='GROQ_API_KEY not set')
@@ -142,14 +228,13 @@ Each section 2-4 sentences. Warm, professional. Use {name}'s name throughout."""
 
     from langchain_groq import ChatGroq
     from langchain_core.messages import HumanMessage
-    llm = ChatGroq(model='llama-3.3-70b-versatile', api_key=groq_key, temperature=0.7, max_tokens=800)
+    llm = ChatGroq(model='openai/gpt-oss-120b', api_key=groq_key, temperature=0.7, max_tokens=800)
     result = llm.invoke([HumanMessage(content=prompt)])
     return {'guide': result.content.strip(), 'petName': name, 'species': species}
 
 
 @app.post("/behavior")
 def behavior_checkin(req: BehaviorRequest):
-    import urllib.request, urllib.error
     groq_key = os.getenv('GROQ_API_KEY', '').strip()
     if not groq_key:
         raise HTTPException(status_code=500, detail='GROQ_API_KEY not set')
@@ -180,7 +265,7 @@ Keep the tone warm, reassuring when appropriate, and honest when concerns exist.
 
     from langchain_groq import ChatGroq
     from langchain_core.messages import HumanMessage
-    llm = ChatGroq(model='llama-3.3-70b-versatile', api_key=groq_key, temperature=0.7, max_tokens=400)
+    llm = ChatGroq(model='openai/gpt-oss-120b', api_key=groq_key, temperature=0.7, max_tokens=400)
     result = llm.invoke([HumanMessage(content=prompt)])
     text = result.content.strip()
 

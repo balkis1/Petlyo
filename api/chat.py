@@ -1,9 +1,9 @@
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'agent'))
 
 import json
 from http.server import BaseHTTPRequestHandler
-from agent import run_agent, format_history
+from graph import run_agent, format_history
 
 
 class handler(BaseHTTPRequestHandler):

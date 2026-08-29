@@ -1,14 +1,17 @@
-// ── Petlyo Auth (Supabase) ────────────────────────────────────────────────────
+// ── Petlyo Auth (Neon Auth) ────────────────────────────────────────────────────
 
-const SUPA_URL = 'https://iqvmxobpldzzmzktudlw.supabase.co';
-const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlxdm14b2JwbGR6em16a3R1ZGx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2NTI3NTIsImV4cCI6MjA5NTIyODc1Mn0.3svVHqPLYz9CweJqZqxAexryd5cLpDTs3XIGCRMgKTE';
+import { createAuthClient } from 'https://esm.sh/@neondatabase/neon-js/auth';
+
+const NEON_AUTH_URL = 'https://ep-patient-meadow-aum79nsp.neonauth.c-10.us-east-1.aws.neon.tech/neondb/auth';
 
 let sb = null;
 try {
-  sb = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  sb = createAuthClient(NEON_AUTH_URL);
 } catch(e) {
-  console.error('Supabase failed to init:', e);
+  console.error('Neon Auth failed to init:', e);
 }
+
+const ROLE_KEY = 'petlyo_role';
 
 let isSignUp = true;
 let authRole = 'owner';
@@ -99,13 +102,11 @@ authSubmit?.addEventListener('click', async () => {
 
   try {
     if (isSignUp) {
-      const { data, error } = await sb.auth.signUp({
-        email, password,
-        options: { data: { role: authRole } }
-      });
+      const { data, error } = await sb.signUp.email({ email, password, name: email });
       if (error) { showError(friendlyError(error.message)); return; }
 
-      if (data.session) {
+      if (data?.user) {
+        setRole(email, authRole);
         updateNavUser(data.user, authRole);
         closeAuth();
       } else {
@@ -116,16 +117,17 @@ authSubmit?.addEventListener('click', async () => {
         authTitle.textContent = '✉️ Check your email';
         authSub.textContent   = `We sent a confirmation link to ${email}. Click it, then come back here and sign in.`;
         authSub.style.fontSize = '1rem';
+        setRole(email, authRole);
       }
     } else {
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      const { data, error } = await sb.signIn.email({ email, password });
       if (error) { showError(friendlyError(error.message)); return; }
-      const role = data.user?.user_metadata?.role || 'owner';
+      const role = getRole(email);
       updateNavUser(data.user, role);
       closeAuth();
     }
   } catch (e) {
-    showError('Something went wrong. Please try again.');
+    showError(friendlyError(e?.message) || 'Something went wrong. Please try again.');
   } finally {
     authSubmit.textContent = isSignUp ? 'Create account' : 'Sign in';
     authSubmit.disabled    = false;
@@ -134,12 +136,22 @@ authSubmit?.addEventListener('click', async () => {
 
 // ── Sign out ──────────────────────────────────────────────────────────────────
 btnLogout?.addEventListener('click', async () => {
-  await sb.auth.signOut();
+  await sb.signOut();
   navUser.style.display = 'none';
   btnAuth.style.display = 'inline-flex';
   if (btnStart) btnStart.style.display = 'inline-flex';
   document.getElementById('nav-dropdown').style.display = 'none';
+  document.getElementById('nav-link-sitter-dashboard').style.display = 'none';
+  document.getElementById('nav-link-my-bookings').style.display = 'none';
 });
+
+// ── Role (display-only, not part of the auth provider) ─────────────────────────
+function setRole(email, role) {
+  try { localStorage.setItem(`${ROLE_KEY}:${email}`, role); } catch (e) {}
+}
+function getRole(email) {
+  try { return localStorage.getItem(`${ROLE_KEY}:${email}`) || 'owner'; } catch (e) { return 'owner'; }
+}
 
 // ── Nav avatar dropdown ───────────────────────────────────────────────────────
 navAvatar?.addEventListener('click', e => {
@@ -164,17 +176,22 @@ function updateNavUser(user, role) {
   if (navUser)   navUser.style.display = 'flex';
   if (btnAuth)   btnAuth.style.display = 'none';
   if (btnStart)  btnStart.style.display = 'none';
+
+  const dashLink = document.getElementById('nav-link-sitter-dashboard');
+  const bookLink = document.getElementById('nav-link-my-bookings');
+  if (dashLink) dashLink.style.display = role === 'sitter' ? 'block' : 'none';
+  if (bookLink) bookLink.style.display = role === 'sitter' ? 'none' : 'block';
 }
 
 function friendlyError(msg) {
   const m = (msg || '').toLowerCase();
   if (m.includes('rate limit') || m.includes('too many'))
     return 'Too many attempts — please wait a few minutes and try again.';
-  if (m.includes('invalid login') || m.includes('invalid credentials'))
+  if (m.includes('invalid') && (m.includes('password') || m.includes('credentials') || m.includes('login')))
     return 'Wrong email or password. Check and try again.';
-  if (m.includes('already registered') || m.includes('already exists'))
+  if (m.includes('already') && (m.includes('exist') || m.includes('registered')))
     return 'This email is already registered. Try signing in instead.';
-  if (m.includes('email not confirmed'))
+  if (m.includes('not verified') || m.includes('not confirmed'))
     return 'Please confirm your email first — check your inbox.';
   return msg;
 }
@@ -186,13 +203,15 @@ function showError(msg) {
   }
 }
 
+export { sb, getRole };
+
 // ── Restore session on page load ──────────────────────────────────────────────
 (async () => {
   if (!sb) return;
   try {
-    const { data: { session } } = await sb.auth.getSession();
+    const { data: session } = await sb.getSession();
     if (session?.user) {
-      const role = session.user.user_metadata?.role || 'owner';
+      const role = getRole(session.user.email);
       updateNavUser(session.user, role);
     }
   } catch (e) {}

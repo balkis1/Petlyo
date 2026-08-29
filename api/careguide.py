@@ -1,5 +1,5 @@
 import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'agent'))
 
 import json
 from http.server import BaseHTTPRequestHandler
@@ -76,7 +76,7 @@ OWNER'S NOTE:
 Keep each section concise — 2-4 sentences. Write warmly and professionally. Use {name}'s name throughout."""
 
         try:
-            from agent import get_llm
+            from graph import get_llm
             llm = get_llm()
             from langchain_core.messages import HumanMessage
             response = llm.invoke([HumanMessage(content=prompt)])

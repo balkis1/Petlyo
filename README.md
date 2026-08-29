@@ -4,30 +4,42 @@ AI-powered pet care matching platform. Answer a few questions about your pet and
 
 ## Running the app
 
-Open with **VS Code Live Server** (right-click `index.html` → *Open with Live Server*) or any static file server:
+**Frontend** — open with **VS Code Live Server** (right-click `frontend/index.html` → *Open with Live Server*) or any static file server:
 
 ```bash
-# Python
+cd frontend
 python3 -m http.server 3000
-
-# Node (npx)
-npx serve .
+# or: npx serve .
 ```
 
 Then visit `http://localhost:3000`.
 
+**Backend** (local dev API, mirrors the production `api/` functions):
+
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+
 ## File structure
 
 ```
-petlyo/
-├── index.html          Single-page app — all 5 views in one file
-├── css/
-│   └── style.css       Full design system, responsive, animations
-├── js/
-│   ├── data.js         6 sitter profiles with trait/environment data
-│   ├── matching.js     Scoring algorithm, insight generator, reason generator
-│   └── app.js          Page transitions, form state, rendering
-└── README.md
+nestpaw/
+├── frontend/            Static site
+│   ├── index.html       Single-page app — all 5 views in one file
+│   ├── css/style.css    Full design system, responsive, animations
+│   ├── js/              data.js, matching.js, app.js, chat.js, features.js, ...
+│   └── assets/          Logo.png and other static assets
+├── backend/              FastAPI server used for local development (localhost:8000)
+│   └── main.py
+├── api/                  Production Vercel Serverless Functions (must stay at repo root)
+│   ├── chat.py, careguide.py, behavior.py, apply.py, waitlist.py
+├── agent/                 Shared LangChain agent logic used by both backend/ and api/
+│   ├── agent.py
+│   └── tools.py
+├── data/                  Local JSON storage used by backend/ (waitlist, applications)
+└── vercel.json
 ```
 
 ## Pages
