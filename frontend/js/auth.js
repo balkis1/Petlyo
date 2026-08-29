@@ -205,6 +205,22 @@ function showError(msg) {
 
 export { sb, getRole };
 
+// ── Bridge for plain (non-module) scripts, e.g. the sitter application form ────
+window.petlyoSignUpSitter = async function (email, password) {
+  if (!sb) return { error: 'Auth service unavailable.' };
+  try {
+    const { data, error } = await sb.signUp.email({ email, password, name: email });
+    if (error) return { error: friendlyError(error.message) };
+    if (data?.user) {
+      setRole(email, 'sitter');
+      updateNavUser(data.user, 'sitter');
+    }
+    return { data };
+  } catch (e) {
+    return { error: friendlyError(e?.message) || 'Something went wrong.' };
+  }
+};
+
 // ── Restore session on page load ──────────────────────────────────────────────
 (async () => {
   if (!sb) return;

@@ -1159,6 +1159,13 @@
             <input class="sym-input" id="p-phone" type="tel" placeholder="+33 6 12 34 56 78">
           </div>
         </div>
+        <div class="sym-row">
+          <div class="sym-field">
+            <label class="sym-label">Choose a password</label>
+            <input class="sym-input" id="p-password" type="password" placeholder="Min. 6 characters" minlength="6" required>
+          </div>
+        </div>
+        <p id="p-error" style="display:none;color:#c0392b;font-size:13px;margin-top:-8px;margin-bottom:16px"></p>
         <button type="submit" class="btn btn-primary sym-submit">Apply to join →</button>
       </form>
     </div>
@@ -1190,6 +1197,16 @@
       <h1 class="page-title">Browse Sitters</h1>
       <p class="page-subtitle">Real, registered sitters ready to care for your pet.</p>
     </div>
+
+    <div id="sitters-ai-section" style="display:none;margin-bottom:40px">
+      <h2 class="detail-card-title">✨ Best matches for <span id="sitters-ai-petname">your pet</span></h2>
+      <div id="sitters-ai-grid"></div>
+    </div>
+    <p id="sitters-ai-prompt" style="display:none;text-align:center;opacity:.6;margin-bottom:32px">
+      <button class="btn btn-outline" data-action="start" style="margin-top:4px">🐾 Match my pet to see AI-ranked results</button>
+    </p>
+
+    <h2 class="detail-card-title" id="sitters-all-title" style="display:none">All sitters</h2>
     <div id="sitters-grid"></div>
     <p id="sitters-empty" style="display:none;text-align:center;opacity:.6;margin-top:24px">
       No sitters have joined yet.

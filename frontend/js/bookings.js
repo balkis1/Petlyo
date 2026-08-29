@@ -28,6 +28,7 @@ function renderRealSitterCard(s) {
   const specialties = (s.specialties || []).slice(0, 3).map(sp =>
     `<span class="specialty-tag">${sp}</span>`
   ).join('');
+  const hasScore = typeof s.matchScore === 'number';
 
   return `
     <article class="sitter-card">
@@ -36,6 +37,7 @@ function renderRealSitterCard(s) {
         <div class="sitter-card-meta">
           <div class="sitter-card-top">
             <h3 class="sitter-card-name">${s.name}</h3>
+            ${hasScore ? `<div class="sitter-score"><span class="score-value">${s.matchScore}%</span><span class="score-label">match</span></div>` : ''}
           </div>
           <p class="sitter-location">${s.city || 'Location not set'}</p>
           <div class="sitter-meta-row">
@@ -46,6 +48,7 @@ function renderRealSitterCard(s) {
           <div class="specialty-tags">${specialties}</div>
         </div>
       </div>
+      ${hasScore ? `<p class="sitter-reason"><span class="reason-label">Why they match</span>${s.matchReason || ''}</p>` : ''}
       <button class="btn btn-outline sitter-card-btn" data-id="${s.id}">View profile →</button>
     </article>
   `;
@@ -66,14 +69,55 @@ async function loadDirectory() {
   if (!currentSitters.length) {
     grid.innerHTML = '';
     if (empty) empty.style.display = 'block';
+    document.getElementById('sitters-all-title').style.display = 'none';
+    document.getElementById('sitters-ai-section').style.display = 'none';
+    document.getElementById('sitters-ai-prompt').style.display = 'none';
     return;
   }
   if (empty) empty.style.display = 'none';
+  document.getElementById('sitters-all-title').style.display = 'block';
 
   grid.innerHTML = currentSitters.map(renderRealSitterCard).join('');
-  grid.querySelectorAll('.sitter-card-btn').forEach(btn => {
+  wireSitterCardButtons(grid);
+
+  loadAIMatches();
+}
+
+function wireSitterCardButtons(container) {
+  container.querySelectorAll('.sitter-card-btn').forEach(btn => {
     btn.addEventListener('click', () => openProfile(parseInt(btn.dataset.id)));
   });
+}
+
+async function loadAIMatches() {
+  const section = document.getElementById('sitters-ai-section');
+  const prompt  = document.getElementById('sitters-ai-prompt');
+  const grid    = document.getElementById('sitters-ai-grid');
+
+  const pet = (typeof state !== 'undefined') ? state.petData : null;
+  if (!pet?.petName) {
+    section.style.display = 'none';
+    prompt.style.display  = 'block';
+    return;
+  }
+  prompt.style.display = 'none';
+
+  try {
+    const res = await fetch(`${BACKEND}/match-sitters`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pet_data: pet }),
+    });
+    const ranked = await res.json();
+    if (!Array.isArray(ranked) || !ranked.length) { section.style.display = 'none'; return; }
+
+    document.getElementById('sitters-ai-petname').textContent = pet.petName;
+    grid.innerHTML = ranked.slice(0, 3).map(renderRealSitterCard).join('');
+    wireSitterCardButtons(grid);
+    section.style.display = 'block';
+  } catch {
+    section.style.display = 'none';
+  }
 }
 
 function openProfile(sitterId) {

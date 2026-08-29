@@ -11,6 +11,7 @@ from pydantic import BaseModel
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'agent'))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'db'))
 from graph import run_agent, format_history
+from match import rank_sitters
 from db import (
     insert_application, count_applications, list_applications,
     waitlist_email_exists, insert_waitlist_email, count_waitlist,
@@ -122,6 +123,15 @@ def get_applications():
 @app.get("/sitters")
 def get_sitters():
     return list_sitters()
+
+
+class MatchSittersRequest(BaseModel):
+    pet_data: dict = {}
+
+@app.post("/match-sitters")
+def match_sitters(req: MatchSittersRequest):
+    sitters = list_sitters()
+    return rank_sitters(req.pet_data, sitters)
 
 
 @app.get("/pets")

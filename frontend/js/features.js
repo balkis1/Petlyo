@@ -186,6 +186,16 @@ document.querySelectorAll('.avail-chip').forEach(chip => {
 document.getElementById('portal-form')?.addEventListener('submit', async e => {
   e.preventDefault();
 
+  const errorEl  = document.getElementById('p-error');
+  const password = document.getElementById('p-password').value;
+  errorEl.style.display = 'none';
+
+  if (password.length < 6) {
+    errorEl.textContent   = 'Password must be at least 6 characters.';
+    errorEl.style.display = 'block';
+    return;
+  }
+
   const specialties = [...document.querySelectorAll('.spec-chip.selected')].map(c => c.dataset.val);
   const availability = [...document.querySelectorAll('.avail-chip.selected')].map(c => c.dataset.day);
   const submitBtn = e.target.querySelector('.sym-submit');
@@ -215,6 +225,13 @@ document.getElementById('portal-form')?.addEventListener('submit', async e => {
   } catch {
     // show success even if backend is down — data at least attempted
   }
+
+  // Auto-create their login account as part of applying — no separate signup step.
+  // Best-effort: if this fails (e.g. email already registered), the application
+  // itself has still succeeded, so we don't block or alarm the user here.
+  try {
+    await window.petlyoSignUpSitter?.(payload.email, password);
+  } catch {}
 
   document.getElementById('portal-form-wrap').style.display = 'none';
   document.getElementById('portal-success').style.display  = 'block';
