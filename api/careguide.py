@@ -77,7 +77,7 @@ Keep each section concise — 2-4 sentences. Write warmly and professionally. Us
 
         try:
             from graph import get_llm
-            llm = get_llm()
+            llm = get_llm(max_tokens=1000)
             from langchain_core.messages import HumanMessage
             response = llm.invoke([HumanMessage(content=prompt)])
             text = response.content.strip()

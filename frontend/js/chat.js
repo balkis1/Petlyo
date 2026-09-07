@@ -1,9 +1,7 @@
 // ─── Petlyo AI Chat — LangChain agent backend ────────────────────────────────
 
 const Chat = (() => {
-  const BACKEND = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-    ? 'http://localhost:8000'
-    : '/api';
+  const BACKEND = window.PETLYO_BACKEND;
   let isOpen      = false;
   let chatHistory = [];
 

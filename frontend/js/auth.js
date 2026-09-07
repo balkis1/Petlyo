@@ -101,6 +101,10 @@ authSubmit?.addEventListener('click', async () => {
   errorEl.style.display  = 'none';
 
   try {
+    // Ensure no stale session from a different account lingers — signUp/signIn
+    // don't reliably replace an already-active session otherwise.
+    await sb.signOut().catch(() => {});
+
     if (isSignUp) {
       const { data, error } = await sb.signUp.email({ email, password, name: email });
       if (error) { showError(friendlyError(error.message)); return; }
@@ -209,6 +213,7 @@ export { sb, getRole };
 window.petlyoSignUpSitter = async function (email, password) {
   if (!sb) return { error: 'Auth service unavailable.' };
   try {
+    await sb.signOut().catch(() => {});
     const { data, error } = await sb.signUp.email({ email, password, name: email });
     if (error) return { error: friendlyError(error.message) };
     if (data?.user) {

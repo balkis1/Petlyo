@@ -633,6 +633,80 @@ a { color: var(--green); text-decoration: none; }
 
 .species-pill-emoji { font-size: 16px; }
 
+/* Emotional moment */
+.moment-section {
+  position: relative;
+  padding: 100px 24px;
+  background: linear-gradient(180deg, var(--warm-white) 0%, var(--green-light) 50%, var(--warm-white) 100%);
+  text-align: center;
+  overflow: hidden;
+}
+
+.moment-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  position: relative;
+}
+
+.moment-mark {
+  display: block;
+  font-family: 'DM Serif Display', serif;
+  font-size: 120px;
+  line-height: 1;
+  color: var(--green-mid);
+  opacity: 0.6;
+  margin-bottom: -24px;
+}
+
+.moment-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green-dark);
+  margin-bottom: 18px;
+}
+
+.moment-line {
+  font-family: 'DM Serif Display', serif;
+  font-weight: 400;
+  font-size: clamp(26px, 4.2vw, 42px);
+  line-height: 1.35;
+  color: var(--text);
+  margin-bottom: 28px;
+}
+
+.moment-body {
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--text-2);
+  max-width: 560px;
+  margin: 0 auto 28px;
+}
+
+.moment-signature {
+  font-family: 'DM Serif Display', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: var(--green-dark);
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+}
+
+.reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 640px) {
+  .moment-section { padding: 72px 20px; }
+  .moment-mark { font-size: 88px; }
+}
+
 /* Stats bar */
 .stats-bar {
   background: var(--surface);
@@ -862,7 +936,24 @@ a { color: var(--green); text-decoration: none; }
   flex-direction: column;
   gap: 20px;
   transition: var(--transition);
+  position: relative;
+  overflow: hidden;
 }
+
+.testimonial-card::before {
+  content: '"';
+  position: absolute;
+  top: 6px;
+  right: 20px;
+  font-family: 'DM Serif Display', serif;
+  font-size: 64px;
+  color: var(--green-light);
+  line-height: 1;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.testimonial-card > * { position: relative; z-index: 1; }
 
 .testimonial-card:hover {
   transform: translateY(-3px);

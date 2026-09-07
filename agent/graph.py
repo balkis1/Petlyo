@@ -10,7 +10,7 @@ from tools import make_tools
 load_dotenv()
 
 
-def get_llm():
+def get_llm(max_tokens=300):
     groq_key = os.getenv("GROQ_API_KEY", "").strip()
     if groq_key:
         from langchain_groq import ChatGroq
@@ -18,7 +18,7 @@ def get_llm():
             model="openai/gpt-oss-120b",
             api_key=groq_key,
             temperature=0.7,
-            max_tokens=300,
+            max_tokens=max_tokens,
         )
     try:
         import httpx

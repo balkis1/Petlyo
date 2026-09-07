@@ -632,3 +632,46 @@ function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// ─── Scroll reveal ──────────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  const targets = document.querySelectorAll('.reveal');
+  if (!targets.length) return;
+
+  if (!('IntersectionObserver' in window)) {
+    targets.forEach(el => el.classList.add('in-view'));
+    return;
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const delay = parseInt(entry.target.dataset.delay || '0', 10);
+        setTimeout(() => {
+          entry.target.classList.add('in-view');
+          entry.target.querySelectorAll('.stat-num').forEach(animateCount);
+        }, delay);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.25 });
+
+  targets.forEach(el => observer.observe(el));
+});
+
+function animateCount(el) {
+  const target   = parseFloat(el.dataset.count || '0');
+  const decimals = parseInt(el.dataset.decimals || '0', 10);
+  const duration = 1400;
+  const start    = performance.now();
+
+  function tick(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const eased    = 1 - Math.pow(1 - progress, 3);
+    const value    = target * eased;
+    el.textContent = decimals ? value.toFixed(decimals) : Math.round(value).toLocaleString('en-US');
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}

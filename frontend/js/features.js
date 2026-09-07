@@ -1,8 +1,6 @@
 // ── Petlyo — New Features: Symptom Checker, Pet Passport, Sitter Portal, Live Stay ──
 
-const BACKEND = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:8000'
-  : '/api';
+const BACKEND = window.PETLYO_BACKEND;
 
 // ════════════════════════════════════════════════════════
 // SYMPTOM CHECKER
@@ -362,7 +360,6 @@ document.getElementById('behavior-submit')?.addEventListener('click', async () =
   showBehaviorStep(2);
 
   const petData = (typeof state !== 'undefined' && state.petData?.petName) ? state.petData : { petName: 'Your pet', species: 'pet', traits: [] };
-  const BACKEND = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8000' : '/api';
 
   try {
     const res = await fetch(`${BACKEND}/behavior`, {
