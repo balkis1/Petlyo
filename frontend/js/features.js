@@ -550,7 +550,8 @@ async function generateCareGuide() {
     }
 
     lines.forEach(line => {
-      const trimmed = line.trim();
+      // Strip markdown the model sometimes adds (e.g. "**PERSONALITY:**", "## FEEDING:")
+      const trimmed = line.replace(/\*\*|__/g, '').replace(/^\s*#+\s*/, '').replace(/[‘’]/g, "'").trim();
       const sectionMatch = Object.keys(SECTION_ICONS).find(k => trimmed.startsWith(k + ':'));
       if (sectionMatch) {
         flushSection();
