@@ -4,3 +4,14 @@ __pycache__/
 .DS_Store
 .vercel
 .env*
+
+# Capacitor / native builds
+node_modules/
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/assets/public/
